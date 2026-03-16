@@ -1,0 +1,272 @@
+
+<style>
+*{box-sizing:border-box}
+body{margin:0}
+.quiz-wrap{padding:1.5rem 0}
+.header{background:#1B2A4A;border-radius:var(--border-radius-lg);padding:1.25rem 1.5rem;margin-bottom:1.5rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.header-left h2{margin:0;font-size:18px;font-weight:500;color:#fff}
+.header-left p{margin:4px 0 0;font-size:13px;color:#8FA8CC}
+.score-badge{background:#C0392B;color:#fff;border-radius:var(--border-radius-md);padding:6px 14px;font-size:13px;font-weight:500;white-space:nowrap}
+.progress-bar-wrap{background:#E8ECF2;border-radius:4px;height:6px;margin-bottom:1.5rem;overflow:hidden}
+.progress-bar-fill{height:6px;background:#1B2A4A;border-radius:4px;transition:width .4s ease}
+.q-card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1.25rem 1.5rem;margin-bottom:1rem}
+.q-num{font-size:11px;font-weight:500;color:var(--color-text-tertiary);margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em}
+.q-text{font-size:15px;color:var(--color-text-primary);font-weight:500;margin:0 0 1rem;line-height:1.5}
+.opt{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-tertiary);margin-bottom:8px;cursor:pointer;transition:background .15s,border-color .15s;font-size:14px;color:var(--color-text-primary);line-height:1.4}
+.opt:hover{background:var(--color-background-secondary);border-color:var(--color-border-secondary)}
+.opt.selected{background:#E6F1FB;border-color:#185FA5;color:#0C447C}
+.opt.correct{background:#EAF3DE;border-color:#3B6D11;color:#27500A}
+.opt.wrong{background:#FCEBEB;border-color:#A32D2D;color:#791F1F}
+.opt.show-correct{background:#EAF3DE;border-color:#3B6D11;color:#27500A}
+.opt-letter{width:22px;height:22px;border-radius:50%;background:var(--color-background-secondary);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;flex-shrink:0;color:var(--color-text-secondary)}
+.opt.selected .opt-letter{background:#185FA5;color:#fff}
+.opt.correct .opt-letter,.opt.show-correct .opt-letter{background:#3B6D11;color:#fff}
+.opt.wrong .opt-letter{background:#A32D2D;color:#fff}
+.feedback{font-size:13px;margin-top:8px;padding:10px 12px;border-radius:var(--border-radius-md);border-left:3px solid;display:none}
+.feedback.show{display:block}
+.feedback.ok{background:#EAF3DE;border-color:#3B6D11;color:#27500A}
+.feedback.fail{background:#FCEBEB;border-color:#A32D2D;color:#791F1F}
+.btn-row{display:flex;gap:10px;margin-top:1.5rem;flex-wrap:wrap}
+button{padding:9px 20px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:transparent;color:var(--color-text-primary);font-size:14px;cursor:pointer;transition:background .15s}
+button:hover{background:var(--color-background-secondary)}
+button.primary{background:#1B2A4A;color:#fff;border-color:#1B2A4A}
+button.primary:hover{background:#243660}
+button:disabled{opacity:.4;cursor:not-allowed}
+.result-card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:2rem;text-align:center;margin-top:1rem}
+.result-score{font-size:48px;font-weight:500;color:#1B2A4A}
+.result-label{font-size:14px;color:var(--color-text-secondary);margin:4px 0 1rem}
+.result-msg{font-size:15px;color:var(--color-text-primary);margin-bottom:1.5rem}
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:1.5rem}
+.stat{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:12px;text-align:center}
+.stat-n{font-size:22px;font-weight:500;color:var(--color-text-primary)}
+.stat-l{font-size:12px;color:var(--color-text-secondary);margin-top:2px}
+</style>
+
+<div class="quiz-wrap">
+<div class="header">
+  <div class="header-left">
+    <h2>Evaluación — Medidas de dispersión</h2>
+    <p>Estadística I &nbsp;·&nbsp; UNIROMANA &nbsp;·&nbsp; George Mármol Reres</p>
+  </div>
+  <div class="score-badge" id="score-badge">0 / 10</div>
+</div>
+
+<div class="progress-bar-wrap"><div class="progress-bar-fill" id="pbar" style="width:0%"></div></div>
+
+<div id="quiz-body"></div>
+
+<div class="btn-row">
+  <button class="primary" id="btn-check" onclick="checkAll()" disabled>Verificar respuestas</button>
+  <button id="btn-reset" onclick="resetQuiz()">Reiniciar</button>
+</div>
+</div>
+
+<script>
+const QS = [
+  {
+    q: "¿Qué mide la varianza?",
+    opts: [
+      "El valor más frecuente en un conjunto de datos",
+      "Qué tan alejados o agrupados están los datos con respecto a la media",
+      "El punto medio entre el valor mayor y el menor",
+      "La diferencia entre el dato máximo y el mínimo"
+    ],
+    ans: 1,
+    fb_ok: "Correcto. La varianza mide la dispersión de los datos alrededor de la media.",
+    fb_fail: "Incorrecto. La varianza mide cuánto se alejan o agrupan los datos respecto a la media, no el valor más frecuente ni el punto medio."
+  },
+  {
+    q: "Un grupo de estudiantes tiene varianza σ² = 2.5. ¿Qué indica esto sobre el grupo?",
+    opts: [
+      "Los estudiantes obtuvieron calificaciones muy distintas entre sí",
+      "El promedio del grupo es 2.5",
+      "Los estudiantes obtuvieron calificaciones muy similares entre sí",
+      "La mitad del grupo aprobó y la otra mitad reprobó"
+    ],
+    ans: 2,
+    fb_ok: "Correcto. Una varianza baja indica que los datos están agrupados cerca de la media — grupo homogéneo.",
+    fb_fail: "Incorrecto. Una varianza baja (2.5) indica que las calificaciones están muy juntas, es decir, el grupo es homogéneo."
+  },
+  {
+    q: "Las unidades de la varianza siempre son:",
+    opts: [
+      "Las mismas unidades que los datos originales",
+      "Porcentajes",
+      "El cuadrado de las unidades de los datos originales",
+      "No tiene unidades"
+    ],
+    ans: 2,
+    fb_ok: "Correcto. Si los datos están en puntos, la varianza está en puntos². Por eso no se interpreta directamente.",
+    fb_fail: "Incorrecto. La varianza eleva al cuadrado las diferencias, por lo tanto sus unidades también quedan al cuadrado."
+  },
+  {
+    q: "¿Para qué se calcula la desviación típica a partir de la varianza?",
+    opts: [
+      "Para obtener un resultado más grande y fácil de ver",
+      "Para expresar la dispersión en las mismas unidades que los datos originales",
+      "Para eliminar los valores extremos del cálculo",
+      "Para calcular el promedio del grupo"
+    ],
+    ans: 1,
+    fb_ok: "Correcto. La raíz cuadrada de la varianza devuelve la dispersión a las unidades originales, facilitando la interpretación.",
+    fb_fail: "Incorrecto. Se saca la raíz cuadrada para volver a las unidades originales y poder interpretar el resultado en el contexto real."
+  },
+  {
+    q: "Un grupo tiene x̄ = 78 y σ = 8.7. ¿Cuál es la afirmación correcta?",
+    opts: [
+      "Si le sumo 8.7 a cada nota individual obtengo la media",
+      "Todos los estudiantes están exactamente a 8.7 puntos de la media",
+      "En promedio, los estudiantes se alejan aproximadamente 8.7 puntos de la media",
+      "El estudiante con la nota más baja sacó 78 − 8.7 = 69.3"
+    ],
+    ans: 2,
+    fb_ok: "Correcto. La desviación típica es un resumen del grupo: representa el alejamiento promedio de todos los datos.",
+    fb_fail: "Incorrecto. La desviación típica no aplica igual a cada dato individual. Es el promedio del alejamiento de todo el grupo. Cada estudiante tiene su distancia real propia."
+  },
+  {
+    q: "¿Por qué en el cálculo de la varianza se elevan al cuadrado las diferencias (xᵢ − x̄)?",
+    opts: [
+      "Para hacer el cálculo más difícil",
+      "Porque así los resultados negativos y positivos no se cancelan entre sí",
+      "Para que el resultado siempre sea mayor que la media",
+      "Porque la fórmula original fue diseñada para datos negativos"
+    ],
+    ans: 1,
+    fb_ok: "Correcto. Si no se elevara al cuadrado, las diferencias positivas y negativas se cancelarían y la suma daría cero.",
+    fb_fail: "Incorrecto. La razón es que sin elevar al cuadrado, los alejamientos positivos y negativos se anulan y la suma siempre daría cero."
+  },
+  {
+    q: "¿Qué indica el Coeficiente de Variación (CV)?",
+    opts: [
+      "Cuántos puntos se aleja un estudiante de la media",
+      "Si la dispersión del grupo es grande o pequeña en proporción a la media",
+      "El porcentaje de estudiantes que aprobaron",
+      "La diferencia entre la nota más alta y la más baja"
+    ],
+    ans: 1,
+    fb_ok: "Correcto. El CV relativiza la dispersión: te dice si σ es mucha o poca considerando el tamaño de la media.",
+    fb_fail: "Incorrecto. El CV no mide cuánto se aleja un estudiante ni cuántos aprobaron. Mide qué tan grande es la dispersión en relación al tamaño de la media."
+  },
+  {
+    q: "La fórmula del Coeficiente de Variación es:",
+    opts: [
+      "CV = (x̄ ÷ σ) × 100",
+      "CV = (σ² ÷ x̄) × 100",
+      "CV = (σ ÷ x̄) × 100",
+      "CV = (x̄ − σ) × 100"
+    ],
+    ans: 2,
+    fb_ok: "Correcto. CV = (σ ÷ x̄) × 100. Se divide la desviación típica entre la media y se multiplica por 100.",
+    fb_fail: "Incorrecto. La fórmula correcta es CV = (σ ÷ x̄) × 100. Se usa σ (no σ²) y se divide entre la media."
+  },
+  {
+    q: "Un grupo obtiene CV = 38%. Según la escala de interpretación, ¿cómo se clasifica?",
+    opts: [
+      "Homogéneo, porque el CV es menor que 50%",
+      "Moderado, porque está entre 15% y 30%",
+      "Heterogéneo, porque el CV supera el 30%",
+      "No se puede clasificar sin conocer la media"
+    ],
+    ans: 2,
+    fb_ok: "Correcto. CV > 30% indica un grupo heterogéneo: los datos están muy dispersos respecto a la media.",
+    fb_fail: "Incorrecto. Según la escala estándar: CV < 15% = homogéneo, CV 15-30% = moderado, CV > 30% = heterogéneo."
+  },
+  {
+    q: "Dos grupos tienen la misma desviación típica σ = 8.7. El Grupo A tiene x̄ = 78 y el Grupo B tiene x̄ = 20. ¿Cuál es más disperso relativamente?",
+    opts: [
+      "El Grupo A, porque su media es mayor",
+      "El Grupo B, porque su CV es mayor",
+      "Son igualmente dispersos, ya que tienen la misma σ",
+      "No se puede comparar sin conocer la varianza"
+    ],
+    ans: 1,
+    fb_ok: "Correcto. CV del Grupo A = 11%, CV del Grupo B = 43.5%. Aunque tienen la misma σ, el Grupo B es relativamente mucho más disperso.",
+    fb_fail: "Incorrecto. La σ igual no significa dispersión relativa igual. El CV del Grupo B (43.5%) es mucho mayor que el del Grupo A (11%), lo que indica mayor heterogeneidad."
+  }
+];
+
+let answers = new Array(QS.length).fill(null);
+let checked = false;
+
+function render() {
+  const body = document.getElementById('quiz-body');
+  body.innerHTML = '';
+  QS.forEach((q, qi) => {
+    const card = document.createElement('div');
+    card.className = 'q-card';
+    const answered = answers[qi] !== null;
+    const correct = checked && answers[qi] === q.ans;
+    const wrong = checked && answers[qi] !== null && answers[qi] !== q.ans;
+    card.innerHTML = `<div class="q-num">Pregunta ${qi+1} de ${QS.length}</div>
+      <p class="q-text">${q.q}</p>
+      ${q.opts.map((o,oi) => {
+        let cls = 'opt';
+        if (!checked && answers[qi] === oi) cls += ' selected';
+        if (checked && oi === q.ans) cls += ' show-correct';
+        if (checked && answers[qi] === oi && oi !== q.ans) cls += ' wrong';
+        const letters = ['A','B','C','D'];
+        return `<div class="${cls}" onclick="${checked?'':'selectOpt('+qi+','+oi+')'}">
+          <span class="opt-letter">${letters[oi]}</span>${o}</div>`;
+      }).join('')}
+      <div class="feedback ${checked?(correct?'ok show':'fail show'):''}">
+        ${checked?(correct?'✓ '+q.fb_ok:'✗ '+q.fb_fail):''}
+      </div>`;
+    body.appendChild(card);
+  });
+  updateUI();
+}
+
+function selectOpt(qi, oi) {
+  if (checked) return;
+  answers[qi] = oi;
+  render();
+}
+
+function updateUI() {
+  const filled = answers.filter(a => a !== null).length;
+  document.getElementById('pbar').style.width = (filled/QS.length*100)+'%';
+  document.getElementById('btn-check').disabled = filled < QS.length || checked;
+  if (checked) {
+    const correct = answers.filter((a,i) => a === QS[i].ans).length;
+    document.getElementById('score-badge').textContent = correct + ' / ' + QS.length;
+  } else {
+    document.getElementById('score-badge').textContent = filled + ' / ' + QS.length + ' respondidas';
+  }
+}
+
+function checkAll() {
+  if (answers.filter(a=>a!==null).length < QS.length) return;
+  checked = true;
+  render();
+  const correct = answers.filter((a,i) => a === QS[i].ans).length;
+  const pct = Math.round(correct/QS.length*100);
+  let msg, bg;
+  if (pct >= 90) { msg = "Excelente dominio del tema. Resultado sobresaliente."; bg="#EAF3DE"; }
+  else if (pct >= 70) { msg = "Buen desempeño. Revisa los ítems incorrectos antes de avanzar."; bg="#E6F1FB"; }
+  else if (pct >= 50) { msg = "Desempeño regular. Se recomienda repasar los conceptos clave."; bg="#FAEEDA"; }
+  else { msg = "Es necesario reforzar el contenido antes de continuar."; bg="#FCEBEB"; }
+  const wrong = QS.length - correct;
+  const res = document.createElement('div');
+  res.className = 'result-card';
+  res.style.background = bg;
+  res.innerHTML = `<div class="result-score">${correct}/${QS.length}</div>
+    <div class="result-label">${pct}% de respuestas correctas</div>
+    <div class="result-msg">${msg}</div>
+    <div class="stat-row">
+      <div class="stat"><div class="stat-n" style="color:#3B6D11">${correct}</div><div class="stat-l">Correctas</div></div>
+      <div class="stat"><div class="stat-n" style="color:#A32D2D">${wrong}</div><div class="stat-l">Incorrectas</div></div>
+      <div class="stat"><div class="stat-n">${pct}%</div><div class="stat-l">Puntaje</div></div>
+    </div>`;
+  document.getElementById('quiz-body').appendChild(res);
+  document.getElementById('btn-check').disabled = true;
+}
+
+function resetQuiz() {
+  answers = new Array(QS.length).fill(null);
+  checked = false;
+  document.getElementById('score-badge').textContent = '0 / 10';
+  render();
+}
+
+render();
+</script>
